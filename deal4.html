@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дело 4 — Дыра в данных</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Consolas', 'Segoe UI', monospace;
+    background: #0a1628;
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(126,232,250,0.08) 0%, transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(238,192,198,0.08) 0%, transparent 40%);
+    color: #d8eef8; min-height: 100vh; padding: 24px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  .badge {
+    display: inline-block; background: rgba(126,232,250,0.15);
+    border: 1px solid #7ee8fa; color: #7ee8fa;
+    padding: 4px 14px; border-radius: 20px; font-size: 0.85rem;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 1.8rem; margin-bottom: 6px;
+    background: linear-gradient(90deg, #7ee8fa, #eec0c6);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { color: #8aa8c8; margin-bottom: 24px; font-size: 0.95rem; }
+  .card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(126,232,250,0.25);
+    border-radius: 14px; padding: 20px 24px; margin-bottom: 18px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .card h2 {
+    font-size: 1.1rem; color: #7ee8fa; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card p, .card li { font-size: 0.98rem; color: #c8dff0; }
+  .card ul, .card ol { padding-left: 22px; margin-top: 8px; }
+  .card li { margin-bottom: 6px; }
+  code {
+    background: rgba(126,232,250,0.12); color: #7ee8fa;
+    padding: 2px 7px; border-radius: 5px; font-size: 0.92em;
+  }
+  pre {
+    background: #06101f; border: 1px solid rgba(126,232,250,0.2);
+    border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+    margin: 10px 0; font-size: 0.92rem; color: #b8e8f8;
+  }
+  .checklist label {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 0; cursor: pointer; font-size: 0.98rem;
+  }
+  .checklist input[type=checkbox] {
+    width: 18px; height: 18px; accent-color: #7ee8fa; margin-top: 3px;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .team-input {
+    width: 100%; background: #06101f; border: 1px solid rgba(126,232,250,0.3);
+    color: #d8eef8; padding: 10px 14px; border-radius: 8px;
+    font-family: inherit; font-size: 1rem; margin-bottom: 10px;
+  }
+  .team-input:focus { outline: none; border-color: #7ee8fa; }
+  textarea {
+    width: 100%; min-height: 90px; background: #06101f;
+    border: 1px solid rgba(126,232,250,0.3); color: #d8eef8;
+    padding: 10px 14px; border-radius: 8px; font-family: inherit;
+    font-size: 0.95rem; resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: #7ee8fa; }
+  .btn {
+    background: linear-gradient(135deg, #2a6ac8, #1a4a8a);
+    border: 1px solid #7ee8fa; color: #fff; padding: 11px 22px;
+    border-radius: 10px; cursor: pointer; font-size: 0.98rem;
+    font-weight: bold; font-family: inherit; transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .btn:hover { background: linear-gradient(135deg, #3a8ae8, #2a6ac8); transform: translateY(-1px); }
+  .btn.copied { background: linear-gradient(135deg, #2a8a4a, #1a6a2a); border-color: #7ee8a0; }
+  .hint { font-size: 0.88rem; color: #8aa8c8; margin-top: 8px; }
+  .snow { position: fixed; top: -10px; color: rgba(126,232,250,0.35); pointer-events: none; z-index: 0; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="badge">🎄 Баг-баунти · Дело 4 из 6</div>
+  <h1>Дыра в данных</h1>
+  <p class="sub">SQL · 20 минут · команда</p>
+
+  <div class="card">
+    <h2>🕵️ Сюжет</h2>
+    <p>После сбоя в базе <code>shop.db</code> пропали скидки у части товаров и потерялся новый клиент. Нужно вернуть скидки (<code>UPDATE</code>) и добавить клиента (<code>INSERT</code>).</p>
+  </div>
+
+  <div class="card">
+    <h2>📦 Что уже есть в проекте</h2>
+    <ul>
+      <li>Файл <code>shop.db</code> (SQLite) с таблицами <code>products</code> и <code>customers</code>.</li>
+      <li>В <code>products</code> — 5–6 товаров, у части <code>discount = 0</code> или <code>NULL</code>.</li>
+      <li>В <code>customers</code> — 2–3 клиента, но <b>нового клиента нет</b>.</li>
+      <li>Инструмент: <b>DB Browser for SQLite</b>.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>🎯 Задание</h2>
+    <ol>
+      <li>Открыть <code>shop.db</code> в <b>DB Browser for SQLite</b>.</li>
+      <li>Вернуть скидки:
+        <pre>UPDATE products SET discount = 15 WHERE category = 'Праздник' AND discount = 0;
+UPDATE products SET discount = 10 WHERE price > 1000 AND discount IS NULL;</pre>
+      </li>
+      <li>Добавить нового клиента:
+        <pre>INSERT INTO customers (name, email, city) VALUES ('Иван Петров', 'ivan@example.com', 'Москва');</pre>
+      </li>
+      <li>Проверить:
+        <pre>SELECT * FROM products WHERE discount > 0;
+SELECT * FROM customers WHERE email = 'ivan@example.com';</pre>
+      </li>
+      <li>Записать в <code>report.md</code>: SQL-запросы и результат (какие товары обновлены, какой клиент добавлен).</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>✅ Чек-лист сдачи</h2>
+    <div class="checklist">
+      <label><input type="checkbox" id="c1"> Скидки обновлены: у товаров категории «Праздник» — 15, у товаров дороже 1000 — 10.</label>
+      <label><input type="checkbox" id="c2"> Новый клиент добавлен.</label>
+      <label><input type="checkbox" id="c3"> В <code>report.md</code> — SQL-запросы и результат.</label>
+      <label><input type="checkbox" id="c4"> В <code>report.md</code> — список обновлённых товаров и добавленный клиент.</label>
+    </div>
+    <p class="hint">После выполнения запустите <code>python3 check.py</code> — скрипт проверит дело.</p>
+  </div>
+
+  <div class="card">
+    <h2>📝 Отчёт команды</h2>
+    <input class="team-input" id="teamName" placeholder="Название команды">
+    <textarea id="reportText" placeholder="Вставьте SQL-запросы и результат: какие товары обновлены, какой клиент добавлен..."></textarea>
+    <button class="btn" id="copyBtn" onclick="copyReport()">📋 Скопировать отчёт</button>
+    <p class="hint" id="copyHint"></p>
+  </div>
+</div>
+
+<script>
+function copyReport() {
+  const team = document.getElementById('teamName').value.trim() || '(без названия)';
+  const text = document.getElementById('reportText').value.trim();
+  const ids = ['c1','c2','c3','c4'];
+  const checks = ids.map(id => {
+    const el = document.getElementById(id);
+    const label = el.parentElement.textContent.trim();
+    return (el.checked ? '[x] ' : '[ ] ') + label;
+  }).join('\n');
+  const full = `Команда: ${team}\nДело 4: Дыра в данных\n\nЧек-лист:\n${checks}\n\nОтчёт:\n${text || '(пусто)'}`;
+  navigator.clipboard.writeText(full).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✅ Скопировано!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 Скопировать отчёт'; btn.classList.remove('copied'); }, 2000);
+  }).catch(() => {
+    document.getElementById('copyHint').textContent = 'Не удалось скопировать — выделите текст вручную.';
+  });
+}
+
+const chars = ['❄','❅','❆','✦','✧'];
+for (let i = 0; i < 25; i++) {
+  const s = document.createElement('div');
+  s.className = 'snow';
+  s.textContent = chars[Math.floor(Math.random()*chars.length)];
+  s.style.left = Math.random()*100 + 'vw';
+  s.style.fontSize = (0.8 + Math.random()*1.3) + 'rem';
+  s.style.animationDuration = (9 + Math.random()*10) + 's';
+  s.style.animationDelay = (Math.random()*10) + 's';
+  document.body.appendChild(s);
+}
+</script>
+</body>
+</html>
